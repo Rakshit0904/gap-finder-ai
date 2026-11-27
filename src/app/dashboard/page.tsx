@@ -8,6 +8,8 @@ import {
   type TopicItem,
   type MappedQuestionItem,
 } from "@/components/topics/topic-map-manager";
+import { QuizRunner } from "@/components/quiz/quiz-runner";
+import type { QuizAttemptRecord, QuizRecord } from "@/lib/quiz/types";
 
 export default async function DashboardPage() {
   const student = await getCurrentStudent();
@@ -17,7 +19,7 @@ export default async function DashboardPage() {
 
   const sql = getDb();
 
-  const [docs, topics, mapped] = await Promise.all([
+  const [docs, topics, mapped, quizzes, attempts] = await Promise.all([
     sql<DocumentSummary[]>`
       SELECT
         id,
@@ -53,6 +55,24 @@ export default async function DashboardPage() {
       WHERE p.student_id = ${student.id}
       ORDER BY p.similarity_score DESC
     `,
+    sql<QuizRecord[]>`
+      SELECT id, title, questions, created_at::text AS "createdAt"
+      FROM quizzes
+      WHERE student_id = ${student.id}
+      ORDER BY created_at DESC
+    `,
+    sql<QuizAttemptRecord[]>`
+      SELECT
+        id,
+        quiz_id AS "quizId",
+        overall_score AS "overallScore",
+        topic_scores AS "topicScores",
+        answers,
+        created_at::text AS "createdAt"
+      FROM quiz_attempts
+      WHERE student_id = ${student.id}
+      ORDER BY created_at DESC
+    `,
   ]);
 
   return (
@@ -72,6 +92,11 @@ export default async function DashboardPage() {
 
         <MaterialManager initialDocs={docs} />
         <TopicMapManager initialTopics={topics} initialMapped={mapped} />
+        <QuizRunner
+          initialQuizzes={quizzes}
+          initialAttempts={attempts}
+          hasTopics={topics.length > 0}
+        />
       </main>
     </div>
   );
