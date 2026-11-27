@@ -1,95 +1,173 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Stethoscope, FileText, Target, TrendingUp } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Stethoscope } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
-const steps = [
-  {
-    icon: FileText,
-    title: "1. Upload Material",
-    description: "Add your syllabus, lecture notes, and past papers. Everything stays scoped to your files.",
-  },
-  {
-    icon: Stethoscope,
-    title: "2. Diagnostic Quiz",
-    description: "Take a short quiz grounded in your notes with exact file, chapter, and page citations.",
-  },
-  {
-    icon: Target,
-    title: "3. Gap Report",
-    description: "See Weak, Medium, and Strong topics scored deterministically with clear explanations.",
-  },
-  {
-    icon: TrendingUp,
-    title: "4. Revision & Re-test",
-    description: "Follow a prioritized study plan based on weakness and exam frequency, then track progress.",
-  },
-];
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-export default function HomePage() {
+  function fillDemo() {
+    setMode("login");
+    setEmail("demo@gapfinder.ai");
+    setPassword("demo1234");
+    setError(null);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const payload = mode === "login" ? { email, password } : { name, email, password };
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Authentication failed.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-between px-6 py-12">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold tracking-tight text-slate-900">
-          <Stethoscope className="h-5 w-5 text-indigo-600" />
-          <span>GapFinder AI</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/api/health" className="text-sm text-slate-500 hover:text-slate-900">
-            Health
-          </Link>
-          <Link href="/login" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Demo Login
-          </Link>
-        </div>
-      </header>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4">
+      <Link href="/" className="mb-6 flex items-center gap-2 text-lg font-semibold text-slate-900">
+        <Stethoscope className="h-5 w-5 text-indigo-600" />
+        <span>GapFinder AI</span>
+      </Link>
 
-      <section className="my-16 space-y-6">
-        <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
-          Study Diagnosis, Not Just Q&amp;A
-        </Badge>
-        <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-          Find what you don&apos;t know before the exam does.
-        </h1>
-        <p className="max-w-2xl text-lg text-slate-600">
-          Students often revise what they already know. GapFinder AI maps your syllabus, links past-paper
-          frequency, tests you strictly from your uploaded material, and prescribes a focused revision plan.
-        </p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ size: "lg" }), "bg-indigo-600 hover:bg-indigo-700")}
-          >
-            Start Diagnosis <ArrowRight className="ml-2 h-4 w-4" />
-          </Link>
-          <Link href="/how-it-works" className={buttonVariants({ variant: "outline", size: "lg" })}>
-            How Retrieval &amp; AI Work
-          </Link>
-        </div>
-      </section>
+      <Card className="w-full max-w-md border-slate-200 bg-white">
+        <CardHeader>
+          <CardTitle>{mode === "login" ? "Student Sign In" : "Create Student Account"}</CardTitle>
+          <CardDescription>
+            {mode === "login"
+              ? "Sign in to access your uploaded materials, diagnostic quizzes, and revision plan."
+              : "Create an account to save your own study diagnostics."}
+          </CardDescription>
+        </CardHeader>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((step) => {
-          const Icon = step.icon;
-          return (
-            <Card key={step.title} className="border-slate-200 bg-white">
-              <CardHeader className="pb-2">
-                <Icon className="mb-2 h-5 w-5 text-indigo-600" />
-                <CardTitle className="text-base">{step.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-slate-600">{step.description}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </section>
+        <CardContent className="space-y-4">
+          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-900">
+            <p className="font-semibold">Demo Credentials (for reviewers):</p>
+            <p className="mt-1">
+              Email: <code className="font-mono font-semibold">demo@gapfinder.ai</code>
+            </p>
+            <p>
+              Password: <code className="font-mono font-semibold">demo1234</code>
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={fillDemo}
+              className="mt-2 h-7 border-indigo-300 bg-white text-xs text-indigo-700 hover:bg-indigo-100"
+            >
+              Fill Demo Credentials
+            </Button>
+          </div>
 
-      <footer className="mt-16 border-t border-slate-200 pt-6 text-xs text-slate-500">
-        GapFinder AI — Grounded RAG Diagnostics with Vercel AI SDK &amp; Groq
-      </footer>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {mode === "register" && (
+              <div className="space-y-1">
+                <Label htmlFor="name">Full Name</Label>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Rakshit Sharma"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="demo@gapfinder.ai"
+                required
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+
+            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700" disabled={loading}>
+              {loading
+                ? "Please wait..."
+                : mode === "login"
+                  ? "Sign In"
+                  : "Create Account"}
+            </Button>
+          </form>
+
+          <div className="text-center text-xs text-slate-600">
+            {mode === "login" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("register");
+                  setError(null);
+                }}
+                className="underline hover:text-slate-900"
+              >
+                Need a new account? Register here
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError(null);
+                }}
+                className="underline hover:text-slate-900"
+              >
+                Already have an account? Sign in
+              </button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </main>
   );
 }
