@@ -25,10 +25,15 @@ export function Navbar({ studentName, studentEmail }: NavbarProps) {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-slate-900">
-          <Stethoscope className="h-5 w-5 text-indigo-600" />
-          <span>GapFinder AI</span>
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-slate-900">
+            <Stethoscope className="h-5 w-5 text-indigo-600" />
+            <span>GapFinder AI</span>
+          </Link>
+          <Link href="/how-it-works" className="text-xs font-medium text-slate-600 hover:text-indigo-600 sm:text-sm">
+            How It Works
+          </Link>
+        </div>
 
         <div className="flex items-center gap-4">
           <div className="text-right text-xs sm:text-sm">

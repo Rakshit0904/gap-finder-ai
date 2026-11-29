@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle, ClipboardCheck, Sparkles, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,19 @@ export function QuizRunner({
   const [generating, setGenerating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function onNewQuiz(e: Event) {
+      const quiz = (e as CustomEvent<QuizRecord>).detail;
+      if (!quiz) return;
+      setQuizzes((prev) => [quiz, ...prev]);
+      setActiveQuiz(quiz);
+      setAnswers({});
+      setLatestAttempt(null);
+    }
+    window.addEventListener("gapfinder:new-quiz", onNewQuiz);
+    return () => window.removeEventListener("gapfinder:new-quiz", onNewQuiz);
+  }, []);
 
   async function handleGenerateQuiz() {
     setError(null);
@@ -82,7 +95,7 @@ export function QuizRunner({
   }
 
   return (
-    <Card className="border-slate-200 bg-white">
+    <Card id="quiz-section" className="border-slate-200 bg-white">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

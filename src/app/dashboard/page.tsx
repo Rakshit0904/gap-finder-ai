@@ -9,6 +9,12 @@ import {
   type MappedQuestionItem,
 } from "@/components/topics/topic-map-manager";
 import { QuizRunner } from "@/components/quiz/quiz-runner";
+import { GapReportCard } from "@/components/diagnosis/gap-report-card";
+import { RevisionPlanCard } from "@/components/revision/revision-plan-card";
+import { ExplainAssistant } from "@/components/explain/explain-assistant";
+import { ProgressDashboard } from "@/components/progress/progress-dashboard";
+import { buildDeterministicGapReport } from "@/lib/diagnosis/gap-scorer";
+import type { RevisionPlanRecord } from "@/lib/diagnosis/plan-allocator";
 import type { QuizAttemptRecord, QuizRecord } from "@/lib/quiz/types";
 
 export default async function DashboardPage() {
@@ -19,7 +25,7 @@ export default async function DashboardPage() {
 
   const sql = getDb();
 
-  const [docs, topics, mapped, quizzes, attempts] = await Promise.all([
+  const [docs, topics, mapped, quizzes, attempts, plans] = await Promise.all([
     sql<DocumentSummary[]>`
       SELECT
         id,
@@ -73,7 +79,21 @@ export default async function DashboardPage() {
       WHERE student_id = ${student.id}
       ORDER BY created_at DESC
     `,
+    sql<RevisionPlanRecord[]>`
+      SELECT
+        id,
+        attempt_id AS "attemptId",
+        daily_minutes AS "dailyMinutes",
+        plan_items AS "planItems",
+        created_at::text AS "createdAt"
+      FROM revision_plans
+      WHERE student_id = ${student.id}
+      ORDER BY created_at DESC
+      LIMIT 1
+    `,
   ]);
+
+  const gapReport = buildDeterministicGapReport(topics, attempts[0] ?? null);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -97,6 +117,10 @@ export default async function DashboardPage() {
           initialAttempts={attempts}
           hasTopics={topics.length > 0}
         />
+        <GapReportCard initialSummary={gapReport.summary} initialItems={gapReport.items} />
+        <RevisionPlanCard initialPlan={plans[0] ?? null} hasTopics={topics.length > 0} />
+        <ExplainAssistant topicTitles={topics.map((t) => t.title)} />
+        <ProgressDashboard attempts={attempts} />
       </main>
     </div>
   );
